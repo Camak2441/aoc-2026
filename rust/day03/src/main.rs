@@ -47,6 +47,41 @@ fn main() -> std::io::Result<()> {
 
             Ok(println!("{}", squares))
         },
+        2 => {
+            let mut point_queue = vec![];
+
+            for row in 0..rows {
+                for col in 0..cols {
+                    if grid.elements[row][col] {
+                        point_queue.push((row, col))
+                    }
+                }
+            }
+
+            let mut squares = 0;
+
+            for ipoint in 0..point_queue.len() {
+                for jpoint in ipoint..point_queue.len() {
+                    let pointi = point_queue[ipoint];
+                    let pointj = point_queue[jpoint];
+                    if pointj.0 < pointi.0 || pointj.1 <= pointi.1 {
+                        continue
+                    }
+                    let (dr, dc) = (pointj.0 - pointi.0, pointj.1 - pointi.1);
+                    if pointi.1 < dr || pointj.1 < dr {
+                        continue
+                    }
+                    let (pointkr, pointkc) = (pointi.0 + dc, pointi.1 - dr);
+                    let (pointlr, pointlc) = (pointj.0 + dc, pointj.1 - dr);
+
+                    if pointlr < rows && grid.elements[pointkr][pointkc] && grid.elements[pointlr][pointlc] {
+                        squares += 1;
+                    }
+                }
+            }
+
+            Ok(println!("{}", squares))
+        },
         _ => Err(std::io::Error::other("Unknown question")),
     }
 }
