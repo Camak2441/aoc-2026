@@ -1,5 +1,5 @@
 use std::fmt;
-use std::collections::HashMap;
+use std::collections::HashSet;
 
 mod number;
 use crate::number::*;
@@ -8,37 +8,34 @@ fn main() -> std::io::Result<()> {
     let q = std::env::args().nth(1).map(|x| x.parse()).unwrap_or(Ok(0)).unwrap_or(0);
 
     let operations = parse_operations(std::fs::read_to_string("input.txt")?);
-    let mut curr_reachable = HashMap::<u32, Number>::new();
-    let mut prev_reachable = HashMap::<u32, Number>::new();
+    let mut curr_reachable = HashSet::<Number>::new();
+    let mut prev_reachable = HashSet::<Number>::new();
 
-    prev_reachable.insert(0, 0.into());
+    prev_reachable.insert(0.into());
 
     match q {
         0 => {
             for _ in 0..3 {
-                for (_, val) in prev_reachable.iter() {
+                for value in prev_reachable.iter() {
                     for operation in operations.iter() {
-                        let result = operation.apply(val);
-                        if !curr_reachable.contains_key(&result.value) {
-                            curr_reachable.insert(result.value, result);
-                        }
+                        curr_reachable.insert(operation.apply(value));
                     }
                 }
                 (prev_reachable, curr_reachable) = (curr_reachable, prev_reachable);
                 curr_reachable.clear();
             }
 
-            Ok(println!("{}", prev_reachable.keys().fold(0, |acc, x| acc + x)))
+            Ok(println!("{}", prev_reachable.iter().fold(0, |acc, x| acc + x.value)))
         },
         1 => {
             loop {
                 let mut added = false;
-                for (key, val) in prev_reachable.iter() {
-                    curr_reachable.insert(*key, val.clone());
+                for value in prev_reachable.iter() {
+                    curr_reachable.insert(*value);
                     for operation in operations.iter() {
-                        let result = operation.apply(val);
-                        if result.len_digits() <= 4 && !prev_reachable.contains_key(&result.value) {
-                            curr_reachable.insert(result.value, result);
+                        let result = operation.apply(value);
+                        if result.value < 10000 && !prev_reachable.contains(&result) {
+                            curr_reachable.insert(result);
                             added = true;
                         }
                     }
@@ -52,7 +49,7 @@ fn main() -> std::io::Result<()> {
                 }
             }
 
-            Ok(println!("{}", prev_reachable.keys().fold(0, |acc, x| acc + x)))
+            Ok(println!("{}", prev_reachable.iter().fold(0, |acc, x| acc + x.value)))
         }
         _ => Err(std::io::Error::other("Unknown question")),
     }
@@ -74,7 +71,7 @@ enum Operation {
     Append { a: Number },
     Multiply { factor: u32 },
     Divide { factor: u32 },
-    Replace { a: Number, b: Number },
+    Replace { a: Vec<u8>, b: Vec<u8> },
     Octal,
     Backspace,
 }
@@ -100,9 +97,9 @@ impl fmt::Display for Operation {
             Operation::Multiply { factor } => write!(f, "*{}", factor)?,
             Operation::Divide { factor } => write!(f, "/{}", factor)?,
             Operation::Replace { a, b } => {
-                write!(f, "{}", a.value)?;
+                for digit in a { write!(f, "{}", digit)? }
                 write!(f, "->")?;
-                write!(f, "{}", b.value)?
+                for digit in b { write!(f, "{}", digit)? }
             },
             Operation::Octal => write!(f, "oct")?,
             Operation::Backspace => write!(f, "bksp")?,
@@ -164,5 +161,5 @@ fn parse_operation(s: &String) -> Operation {
 
     let b = parse_to_digits(s, a.len() + 2);
     assert!(b.len() > 0, "Invalid operation {}", s);
-    Operation::Replace { a: a.into(), b: b.into() }
+    Operation::Replace { a, b }
 }
